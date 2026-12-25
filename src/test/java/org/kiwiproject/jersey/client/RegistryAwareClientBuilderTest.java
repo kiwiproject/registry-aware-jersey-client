@@ -35,7 +35,6 @@ import org.kiwiproject.test.junit.jupiter.ClearBoxTest;
 import org.kiwiproject.test.util.Fixtures;
 
 import javax.net.ssl.HostnameVerifier;
-import javax.net.ssl.SSLSession;
 import java.io.FileInputStream;
 import java.security.KeyStore;
 import java.util.List;
@@ -156,12 +155,7 @@ class RegistryAwareClientBuilderTest {
 
     @Test
     void shouldAcceptGivenHostnameVerifier() {
-        var verifier = new HostnameVerifier() {
-            @Override
-            public boolean verify(String hostname, SSLSession session) {
-                return true;
-            }
-        };
+        HostnameVerifier verifier = (hostname, session) -> true;
 
         client = builder.registryClient(registryClient).hostnameVerifier(verifier).build();
         assertThat(client.getHostnameVerifier()).isSameAs(verifier);
