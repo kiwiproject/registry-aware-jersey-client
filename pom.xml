@@ -36,6 +36,8 @@
         <service-discovery-client.version>3.1.1</service-discovery-client.version>
 
         <!-- Versions for test dependencies -->
+        <!-- Temporary until kiwi-bom 3.3.9, see issue #506 -->
+        <bouncycastle.version>1.87</bouncycastle.version>
         <kiwi-test.version>4.4.0</kiwi-test.version>
 
         <!-- Sonar properties -->
@@ -44,6 +46,15 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Temporary until kiwi-bom 3.3.9, see issue #506 -->
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bc-jdk18on-bom</artifactId>
+                <version>${bouncycastle.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <dependency>
                 <groupId>org.kiwiproject</groupId>
                 <artifactId>kiwi-bom</artifactId>
