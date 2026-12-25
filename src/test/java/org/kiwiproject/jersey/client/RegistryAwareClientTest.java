@@ -89,6 +89,7 @@ class RegistryAwareClientTest {
     class Construct {
 
         @Test
+        @SuppressWarnings("resource") // the constructor throws, so nothing is created
         void shouldNotAllowNullClient() {
             assertThatIllegalArgumentException()
                     .isThrownBy(() -> new RegistryAwareClient(null, registryClient));

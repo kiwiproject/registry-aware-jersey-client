@@ -64,7 +64,7 @@ class ServiceIdentifierTest {
     void shouldStillExpectExceptionFromJerseyForConnectTimeoutOverMaxInteger() {
         var timeout = oneMoreThanMaxInteger();
         assertThatThrownBy(() ->
-                ClientBuilder.newBuilder().connectTimeout(timeout, TimeUnit.MILLISECONDS).build())
+                ClientBuilder.newBuilder().connectTimeout(timeout, TimeUnit.MILLISECONDS))
                 .describedAs("Implementation change: Jersey is no longer requiring connect timeout to be convertible to an int")
                 .isExactlyInstanceOf(ArithmeticException.class);
     }
@@ -73,7 +73,7 @@ class ServiceIdentifierTest {
     void shouldStillExpectExceptionFromJerseyForReadTimeoutOverMaxInteger() {
         var timeout = oneMoreThanMaxInteger();
         assertThatThrownBy(() ->
-                ClientBuilder.newBuilder().readTimeout(timeout, TimeUnit.MILLISECONDS).build())
+                ClientBuilder.newBuilder().readTimeout(timeout, TimeUnit.MILLISECONDS))
                 .describedAs("Implementation change: Jersey is no longer requiring read timeout to be convertible to an int")
                 .isExactlyInstanceOf(ArithmeticException.class);
     }
