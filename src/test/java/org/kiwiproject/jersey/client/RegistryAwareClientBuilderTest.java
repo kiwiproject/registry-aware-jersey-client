@@ -20,9 +20,11 @@ import org.glassfish.jersey.client.ClientProperties;
 import org.glassfish.jersey.logging.LoggingFeature;
 import org.glassfish.jersey.media.multipart.MultiPartFeature;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.kiwiproject.config.TlsContextConfiguration;
 import org.kiwiproject.config.provider.FieldResolverStrategy;
 import org.kiwiproject.config.provider.TlsConfigProvider;
@@ -32,16 +34,26 @@ import org.kiwiproject.registry.NoOpRegistryClient;
 import org.kiwiproject.registry.client.RegistryClient;
 import org.kiwiproject.security.SSLContextException;
 import org.kiwiproject.test.junit.jupiter.ClearBoxTest;
-import org.kiwiproject.test.util.Fixtures;
+import org.kiwiproject.test.security.CertificateTestHelpers;
+import org.kiwiproject.test.security.TestKeyStores;
 
 import javax.net.ssl.HostnameVerifier;
-import java.io.FileInputStream;
-import java.security.KeyStore;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 @DisplayName("RegistryAwareClientBuilder")
 class RegistryAwareClientBuilderTest {
+
+    @TempDir
+    static Path certDir;
+
+    private static TestKeyStores testKeyStores;
+
+    @BeforeAll
+    static void beforeAll() {
+        testKeyStores = CertificateTestHelpers.createJKSKeyAndTrustStores(certDir);
+    }
 
     private RegistryAwareClientBuilder builder;
     private RegistryAwareClient client;
@@ -177,10 +189,10 @@ class RegistryAwareClientBuilderTest {
 
     @Test
     void shouldAcceptGivenSSLContext() {
-        var path = getUnitTestKeyStorePath();
+        var path = testKeyStores.requiredTrustStorePathAsString();
         var sslContext = TlsContextConfiguration.builder()
                 .trustStorePath(path)
-                .trustStorePassword("password")
+                .trustStorePassword(testKeyStores.trustStorePassword())
                 .build()
                 .toSSLContext();
 
@@ -191,10 +203,12 @@ class RegistryAwareClientBuilderTest {
 
     @Test
     void shouldBuildContextFromTlsConfigProviderIfGiven() {
-        var path = getUnitTestKeyStorePath();
+        var path = testKeyStores.requiredTrustStorePathAsString();
         var provider = TlsConfigProvider.builder()
                 .trustStorePathResolverStrategy(FieldResolverStrategy.<String>builder().explicitValue(path).build())
-                .trustStorePasswordResolverStrategy(FieldResolverStrategy.<String>builder().explicitValue("password").build())
+                .trustStorePasswordResolverStrategy(FieldResolverStrategy.<String>builder()
+                        .explicitValue(testKeyStores.trustStorePassword())
+                        .build())
                 .build();
 
         client = builder.registryClient(registryClient).tlsConfigProvider(provider).build();
@@ -222,26 +236,30 @@ class RegistryAwareClientBuilderTest {
     }
 
     @Test
-    void shouldAcceptKeyStoreWithCharArrayPassword() throws Exception {
-        var keyStore = loadUnitTestKeyStore();
+    void shouldAcceptKeyStoreWithCharArrayPassword() {
+        var keyStore = testKeyStores.keyStore();
 
-        client = builder.registryClient(registryClient).keyStore(keyStore, "password".toCharArray()).build();
-
-        assertThat(client.getSslContext()).isNotNull();
-    }
-
-    @Test
-    void shouldAcceptKeyStoreWithStringPassword() throws Exception {
-        var keyStore = loadUnitTestKeyStore();
-
-        client = builder.registryClient(registryClient).keyStore(keyStore, "password").build();
+        client = builder.registryClient(registryClient)
+                .keyStore(keyStore, testKeyStores.keyStorePasswordAsArray())
+                .build();
 
         assertThat(client.getSslContext()).isNotNull();
     }
 
     @Test
-    void shouldAcceptTrustStore() throws Exception {
-        var trustStore = loadUnitTestKeyStore();
+    void shouldAcceptKeyStoreWithStringPassword() {
+        var keyStore = testKeyStores.keyStore();
+
+        client = builder.registryClient(registryClient)
+                .keyStore(keyStore, testKeyStores.keyStorePassword())
+                .build();
+
+        assertThat(client.getSslContext()).isNotNull();
+    }
+
+    @Test
+    void shouldAcceptTrustStore() {
+        var trustStore = testKeyStores.trustStore();
 
         client = builder.registryClient(registryClient).trustStore(trustStore).build();
 
@@ -249,35 +267,35 @@ class RegistryAwareClientBuilderTest {
     }
 
     @Test
-    void shouldNotRetainSslContextWhenKeyStoreIsSetAfterSslContext() throws Exception {
-        var path = getUnitTestKeyStorePath();
+    void shouldNotRetainSslContextWhenKeyStoreIsSetAfterSslContext() {
+        var path = testKeyStores.requiredTrustStorePathAsString();
         var sslContext = TlsContextConfiguration.builder()
                 .trustStorePath(path)
-                .trustStorePassword("password")
+                .trustStorePassword(testKeyStores.trustStorePassword())
                 .build()
                 .toSSLContext();
 
-        var keyStore = loadUnitTestKeyStore();
+        var keyStore = testKeyStores.keyStore();
 
         client = builder
                 .registryClient(registryClient)
                 .sslContext(sslContext)
-                .keyStore(keyStore, "password".toCharArray())
+                .keyStore(keyStore, testKeyStores.keyStorePasswordAsArray())
                 .build();
 
         assertThat(client.getSslContext()).isNotSameAs(sslContext);
     }
 
     @Test
-    void shouldNotRetainSslContextWhenTrustStoreIsSetAfterSslContext() throws Exception {
-        var path = getUnitTestKeyStorePath();
+    void shouldNotRetainSslContextWhenTrustStoreIsSetAfterSslContext() {
+        var path = testKeyStores.requiredTrustStorePathAsString();
         var sslContext = TlsContextConfiguration.builder()
                 .trustStorePath(path)
-                .trustStorePassword("password")
+                .trustStorePassword(testKeyStores.trustStorePassword())
                 .build()
                 .toSSLContext();
 
-        var trustStore = loadUnitTestKeyStore();
+        var trustStore = testKeyStores.trustStore();
 
         client = builder
                 .registryClient(registryClient)
@@ -289,19 +307,19 @@ class RegistryAwareClientBuilderTest {
     }
 
     @Test
-    void shouldUseSslContextWhenSetAfterKeyStore() throws Exception {
-        var path = getUnitTestKeyStorePath();
+    void shouldUseSslContextWhenSetAfterKeyStore() {
+        var path = testKeyStores.requiredTrustStorePathAsString();
         var sslContext = TlsContextConfiguration.builder()
                 .trustStorePath(path)
-                .trustStorePassword("password")
+                .trustStorePassword(testKeyStores.trustStorePassword())
                 .build()
                 .toSSLContext();
 
-        var keyStore = loadUnitTestKeyStore();
+        var keyStore = testKeyStores.keyStore();
 
         client = builder
                 .registryClient(registryClient)
-                .keyStore(keyStore, "password".toCharArray())
+                .keyStore(keyStore, testKeyStores.keyStorePasswordAsArray())
                 .sslContext(sslContext)
                 .build();
 
@@ -309,15 +327,15 @@ class RegistryAwareClientBuilderTest {
     }
 
     @Test
-    void shouldUseSslContextWhenSetAfterTrustStore() throws Exception {
-        var path = getUnitTestKeyStorePath();
+    void shouldUseSslContextWhenSetAfterTrustStore() {
+        var path = testKeyStores.requiredTrustStorePathAsString();
         var sslContext = TlsContextConfiguration.builder()
                 .trustStorePath(path)
-                .trustStorePassword("password")
+                .trustStorePassword(testKeyStores.trustStorePassword())
                 .build()
                 .toSSLContext();
 
-        var trustStore = loadUnitTestKeyStore();
+        var trustStore = testKeyStores.trustStore();
 
         client = builder
                 .registryClient(registryClient)
@@ -326,14 +344,6 @@ class RegistryAwareClientBuilderTest {
                 .build();
 
         assertThat(client.getSslContext()).isSameAs(sslContext);
-    }
-
-    private static KeyStore loadUnitTestKeyStore() throws Exception {
-        var keyStore = KeyStore.getInstance("JKS");
-        try (var is = new FileInputStream(getUnitTestKeyStorePath())) {
-            keyStore.load(is, "password".toCharArray());
-        }
-        return keyStore;
     }
 
     @Test
@@ -393,10 +403,10 @@ class RegistryAwareClientBuilderTest {
 
     @Test
     void shouldNotAffectSslContextOrHostnameVerifier() {
-        var path = getUnitTestKeyStorePath();
+        var path = testKeyStores.requiredTrustStorePathAsString();
         var sslContext = TlsContextConfiguration.builder()
                 .trustStorePath(path)
-                .trustStorePassword("password")
+                .trustStorePassword(testKeyStores.trustStorePassword())
                 .build()
                 .toSSLContext();
 
@@ -411,10 +421,6 @@ class RegistryAwareClientBuilderTest {
 
         assertThat(client.getSslContext()).isSameAs(sslContext);
         assertThat(client.getHostnameVerifier()).isSameAs(verifier);
-    }
-
-    private static String getUnitTestKeyStorePath() {
-        return Fixtures.fixturePath("RegistryAwareClientBuilderTest/unitteststore.jks").toAbsolutePath().toString();
     }
 
     @Test
