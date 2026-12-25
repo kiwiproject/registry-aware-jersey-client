@@ -23,6 +23,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -77,6 +78,11 @@ class RegistryAwareClientTest {
         registryClient = mock(RegistryClient.class);
         client = ClientBuilder.newClient();
         registryAwareClient = new RegistryAwareClient(client, registryClient);
+    }
+
+    @AfterEach
+    void closeClients() {
+        client.close();
     }
 
     @Nested

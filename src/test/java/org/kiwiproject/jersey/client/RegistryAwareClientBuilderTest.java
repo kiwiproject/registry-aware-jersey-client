@@ -128,7 +128,7 @@ class RegistryAwareClientBuilderTest {
 
     @Test
     void shouldBuildWithLongValuedTimeoutsSetToMaxIntegerValue_EvenThoughThisWouldBeDumbInPractice() {
-        assertThatCode(() -> builder
+        assertThatCode(() -> client = builder
                 .registryClient(registryClient)
                 .connectTimeout((long) Integer.MAX_VALUE)
                 .readTimeout((long) Integer.MAX_VALUE)
@@ -225,11 +225,13 @@ class RegistryAwareClientBuilderTest {
         when(tlsConfigProvider.canProvide()).thenReturn(true);
         when(tlsConfigProvider.getTlsContextConfiguration()).thenReturn(tlsConfig);
 
-        assertThatCode(() -> builder.registryClient(registryClient).tlsConfigProvider(tlsConfigProvider).build())
+        assertThatCode(() -> client = builder
+                .registryClient(registryClient)
+                .tlsConfigProvider(tlsConfigProvider)
+                .build())
                 .doesNotThrowAnyException();
         verify(tlsConfig).toSSLContext();
 
-        client = builder.tlsConfigProvider(tlsConfigProvider).build();
         assertThat(client.getSslContext())
                 .describedAs("Should still have a non-null, default SSLContext")
                 .isNotNull();
