@@ -190,6 +190,7 @@ class DropwizardManagedClientBuilderTest {
         }
 
         @Test
+        @SuppressWarnings("resource") // the build throws, so no client is created
         void shouldThrowIllegalStateExceptionIfBothHeaderSuppliersAreSet() {
             assertThatIllegalStateException()
                     .isThrownBy(() -> new DropwizardManagedClientBuilder()
@@ -269,6 +270,7 @@ class DropwizardManagedClientBuilderTest {
         }
 
         @Test
+        @SuppressWarnings("resource") // the build throws, so no client is created
         void shouldNotAllowNullTlsContextConfiguration() {
             assertThatIllegalArgumentException()
                     .isThrownBy(() ->
@@ -465,6 +467,7 @@ class DropwizardManagedClientBuilderTest {
         }
 
         @Test
+        @SuppressWarnings("resource") // the build throws, so no client is created
         void shouldWrapCustomizerException_WithIllegalStateException() {
             assertThatIllegalStateException()
                     .isThrownBy(() -> new DropwizardManagedClientBuilder()
@@ -483,6 +486,7 @@ class DropwizardManagedClientBuilderTest {
         }
 
         @Test
+        @SuppressWarnings("resource") // the build throws, so no client is created
         void shouldShortCircuitLaterCustomizersWhenOneThrows() {
             var secondCustomizerCalled = new AtomicBoolean();
 
@@ -501,6 +505,7 @@ class DropwizardManagedClientBuilderTest {
         }
 
         @Test
+        @SuppressWarnings("resource") // the build throws, so no client is created
         void shouldNotAllowNullCustomizer() {
             assertThatIllegalArgumentException()
                     .isThrownBy(() -> new DropwizardManagedClientBuilder()

@@ -73,6 +73,7 @@ class RegistryAwareClientBuilderTest {
     }
 
     @Test
+    @SuppressWarnings("resource") // build() throws, so no client is created
     void shouldRequireRegistryClient() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> builder.build())
