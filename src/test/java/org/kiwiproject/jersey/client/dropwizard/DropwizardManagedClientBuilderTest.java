@@ -35,11 +35,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.glassfish.jersey.client.ClientProperties;
 import org.glassfish.jersey.logging.LoggingFeature;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.kiwiproject.config.TlsContextConfiguration;
 import org.kiwiproject.config.provider.FieldResolverStrategy;
 import org.kiwiproject.config.provider.TlsConfigProvider;
@@ -48,7 +50,8 @@ import org.kiwiproject.jersey.client.RegistryAwareClientConstants;
 import org.kiwiproject.jersey.client.filter.AddHeadersClientRequestFilter;
 import org.kiwiproject.registry.client.RegistryClient;
 import org.kiwiproject.test.junit.jupiter.ResetLogbackLoggingExtension;
-import org.kiwiproject.test.util.Fixtures;
+import org.kiwiproject.test.security.CertificateTestHelpers;
+import org.kiwiproject.test.security.TestKeyStores;
 import org.kiwiproject.util.function.KiwiConsumers;
 
 import java.io.File;
@@ -61,6 +64,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ExtendWith(DropwizardExtensionsSupport.class)
 @Slf4j
 class DropwizardManagedClientBuilderTest {
+
+    @TempDir
+    static java.nio.file.Path certDir;
+
+    private static TestKeyStores testKeyStores;
+
+    @BeforeAll
+    static void beforeAll() {
+        testKeyStores = CertificateTestHelpers.createJKSKeyAndTrustStores(certDir);
+    }
 
     private static final GenericType<Map<String, List<String>>> MAP_OF_STRING_TO_LIST_OF_STRING_TYPE =
             new GenericType<>() {
@@ -236,13 +249,13 @@ class DropwizardManagedClientBuilderTest {
 
         @Test
         void shouldSetupDefaultJerseyClientConfigurationWithTls() {
-            var keyStorePath = getUnitTestKeyStorePath();
+            var keyStorePath = testKeyStores.requiredTrustStorePathAsString();
             var tlsConfigProvider = TlsConfigProvider.builder()
                     .trustStorePathResolverStrategy(FieldResolverStrategy.<String>builder()
                             .explicitValue(keyStorePath)
                             .build())
                     .trustStorePasswordResolverStrategy(FieldResolverStrategy.<String>builder()
-                            .explicitValue("password")
+                            .explicitValue(testKeyStores.trustStorePassword())
                             .build())
                     .build();
 
@@ -269,10 +282,10 @@ class DropwizardManagedClientBuilderTest {
 
         @Test
         void shouldSetupDefaultJerseyClientConfigurationWithTlsContextConfiguration() {
-            var keyStorePath = getUnitTestKeyStorePath();
+            var keyStorePath = testKeyStores.requiredTrustStorePathAsString();
             var tlsConfig = TlsContextConfiguration.builder()
                     .trustStorePath(keyStorePath)
-                    .trustStorePassword("password")
+                    .trustStorePassword(testKeyStores.trustStorePassword())
                     .build();
 
             client = new DropwizardManagedClientBuilder()
@@ -652,8 +665,8 @@ class DropwizardManagedClientBuilderTest {
 
         @Test
         void shouldReturnNewJerseyClientConfiguration_WithTls_WhenProviderCanProvide() {
-            var keystorePath = getUnitTestKeyStorePath();
-            var keystorePassword = "password";
+            var keystorePath = testKeyStores.requiredTrustStorePathAsString();
+            var keystorePassword = testKeyStores.trustStorePassword();
 
             var tlsConfigProvider = TlsConfigProvider.builder()
                     .trustStorePathResolverStrategy(FieldResolverStrategy.<String>builder()
@@ -666,7 +679,6 @@ class DropwizardManagedClientBuilderTest {
 
             var config = DropwizardManagedClientBuilder.newDefaultJerseyClientConfiguration(tlsConfigProvider);
 
-            //noinspection DataFlowIssue
             assertAll(
                     () -> assertThat(config.getConnectionRequestTimeout()).isEqualTo(RegistryAwareClientConstants.DEFAULT_CONNECTION_POOL_TIMEOUT),
                     () -> assertThat(config.getConnectionTimeout()).isEqualTo(RegistryAwareClientConstants.DEFAULT_CONNECT_TIMEOUT),
@@ -677,9 +689,5 @@ class DropwizardManagedClientBuilderTest {
                             .containsExactly(new File(keystorePath), keystorePassword)
             );
         }
-    }
-
-    private static String getUnitTestKeyStorePath() {
-        return Fixtures.fixturePath("RegistryAwareClientBuilderTest/unitteststore.jks").toAbsolutePath().toString();
     }
 }
