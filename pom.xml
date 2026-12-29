@@ -38,7 +38,7 @@
         <!-- Versions for test dependencies -->
         <!-- Temporary until kiwi-bom 3.3.9, see issue #506 -->
         <bouncycastle.version>1.87</bouncycastle.version>
-        <kiwi-test.version>4.4.0</kiwi-test.version>
+        <kiwi-test.version>4.4.1</kiwi-test.version>
 
         <!-- Sonar properties -->
         <sonar.projectKey>kiwiproject_registry-aware-jersey-client</sonar.projectKey>
